@@ -1,11 +1,13 @@
-version = '2.0.0'
+// ECHO 2.1.0 — The Sound of Darkness
+version = '2.1.0'
 ext {
     gdxVersion = '1.12.1'
     junitVersion = '5.10.2'
+    junitPlatformVersion = '1.10.2'
 }
 
 allprojects {
-    apply plugin: 'java'
+    apply plugin: 'java-library'
     group = 'com.echo'
     version = rootProject.version
 
@@ -33,24 +35,25 @@ project(':core') {
     dependencies {
         api "com.badlogicgames.gdx:gdx:$gdxVersion"
         testImplementation "org.junit.jupiter:junit-jupiter:$junitVersion"
-        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+        testRuntimeOnly "org.junit.platform:junit-platform-launcher:$junitPlatformVersion"
     }
 }
 
 project(':desktop') {
     dependencies {
-        implementation project(':core')
+        api project(':core')
+        api "com.badlogicgames.gdx:gdx:$gdxVersion"
         implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
         runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
     }
 
-    // Assets live at the repository root; the working directory for `run` and for
-    // packaged distributions points there, so paths resolve identically in both.
+    // The working directory is the repository root, so both `gradle desktop:run`
+    // and the packaged jar resolve asset paths as "assets/..." identically.
     tasks.register('run', JavaExec) {
         dependsOn classes
         mainClass = 'com.echo.desktop.DesktopLauncher'
         classpath = sourceSets.main.runtimeClasspath
-        workingDir = rootProject.file('assets')
+        workingDir = rootProject.projectDir
     }
 
     tasks.register('dist', Jar) {

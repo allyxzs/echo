@@ -1,65 +1,98 @@
 package com.echo.ai;
 
-import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.math.Vector2;
 import com.echo.entities.Player;
 import com.echo.graphics.EchoVision;
 import com.echo.world.World;
 
+/**
+ * THE LISTENER — blind, hypersensitive hearing. Investigates any sound,
+ * freezes while "listening", rushes the last pulse origin. Loses interest
+ * slowly. Terrifying in silent corridors: your own steps betray you.
+ */
 public class ListenerEnemy extends Enemy {
-    private float listenTimer;
+    private static final float INVESTIGATE_SPEED = 34f;
+    private static final float HUNT_SPEED = 52f;
 
     public ListenerEnemy(World world, float x, float y) {
         super(world, x, y);
-        detectionRange = 280f;
+        hearingRange = 320f;
         health = 40f;
-        changeState(State.LISTENING);
+        attackDamage = 15f;
+        gotoState(State.LISTENING);
     }
 
     @Override
-    public void update(float dt, EchoVision vision, Player player) {
-        stateTimer += dt;
+    protected void onHeard(World.SoundEvent e, float strength) {
+        alertness = Math.min(1f, alertness + strength);
+        targetPos.set(e.pos);
+        hasTarget = true;
 
-        // Hear sound events from echo pulses
-        for (EchoVision.Pulse p : vision.getActive()) {
-            if (p.age < 0.05f) hearSound(p.origin, p.intensity);
+        // Strong, close sound = likely the player. Lock approximate location.
+        if (strength > 0.5f) {
+            playerLocated = true;
+            lastKnownPlayer.set(e.pos);
         }
 
-        // State machine
+        switch (state) {
+            case LISTENING, IDLE, PATROL, SEARCHING -> gotoState(State.INVESTIGATING);
+            case INVESTIGATING, TRACKING -> { if (strength > 0.4f) gotoState(State.HUNTING); }
+            default -> { }
+        }
+    }
+
+    @Override
+    protected void think(float dt, Player player, EchoVision vision) {
         switch (state) {
             case LISTENING -> {
-                if (alertness < 0.15f) {
-                    // Slowly turn head (visual only), stay still
-                } else {
-                    changeState(State.SUSPICIOUS);
-                }
+                vel.setZero();
+                // Long silence soothes it
+                if (stateTimer > 4f && alertness < 0.05f) gotoState(State.IDLE);
             }
-            case SUSPICIOUS -> {
-                if (stateTimer > 1.5f) changeState(State.INVESTIGATING);
+            case IDLE -> {
+                vel.setZero();
+                if (stateTimer > 6f) gotoState(State.PATROL);
+            }
+            case PATROL -> {
+                // slow aimless drift
+                if (stateTimer < 0.05f) {
+                    targetPos.set(pos.x + (float) Math.random() * 64 - 32,
+                                  pos.y + (float) Math.random() * 64 - 32);
+                    hasTarget = true;
+                }
+                if (hasTarget) {
+                    moveToward(targetPos.x, targetPos.y, 12f, dt);
+                    if (pos.dst(targetPos) < 6f) { vel.setZero(); hasTarget = false; }
+                }
+                if (stateTimer > 8f) gotoState(State.LISTENING);
             }
             case INVESTIGATING -> {
-                if (target != null) {
-                    Vector2 dir = target.cpy().sub(pos).nor();
-                    vel.set(dir.scl(18f));
-                }
-                if (pos.dst(target != null ? target : pos) < 8f) {
-                    changeState(State.SEARCHING);
+                if (hasTarget) {
+                    moveToward(targetPos.x, targetPos.y, INVESTIGATE_SPEED, dt);
+                    if (pos.dst(targetPos) < 8f) {
+                        hasTarget = false;
+                        vel.setZero();
+                        gotoState(State.SEARCHING);
+                    }
+                } else gotoState(State.SEARCHING);
+            }
+            case HUNTING -> {
+                // Rush to last known player position; contact damage if truly there
+                moveToward(lastKnownPlayer.x, lastKnownPlayer.y, HUNT_SPEED, dt);
+                if (playerLocated && pos.dst(player.pos) < attackRange) tryAttack(player, dt);
+                if (pos.dst(lastKnownPlayer) < 10f || stateTimer > 5f) {
+                    playerLocated = false;
+                    gotoState(State.SEARCHING);
                 }
             }
             case SEARCHING -> {
                 vel.setZero();
-                if (stateTimer > 4f) { alertness *= 0.5f; changeState(State.LISTENING); }
-            }
-            case HUNTING -> {
-                if (player != null) {
-                    Vector2 dir = player.pos.cpy().sub(pos).nor();
-                    vel.set(dir.scl(30f));
+                if (stateTimer > 3.5f) {
+                    alertness *= 0.4f;
+                    gotoState(alertness > 0.15f ? State.INVESTIGATING : State.LISTENING);
                 }
             }
             default -> vel.setZero();
         }
-
-        pos.add(vel.x * dt, vel.y * dt);
-        alertness = Math.max(0f, alertness - dt * 0.03f);
+        decay(dt, 0.025f);
     }
 }

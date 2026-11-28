@@ -1,62 +1,69 @@
 package com.echo.graphics;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.glutils.FrameBuffer;
-import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Pool;
+import com.echo.world.TileType;
+import com.echo.world.World;
 
 /**
- * Advanced echolocation vision system.
- *
- * A sound pulse expands radially, revealing the environment through a
- * framebuffer mask. Different materials reflect/absorb the pulse differently.
- * After the pulse fades, a dim "memory" of the environment lingers and decays
- * faster for moving objects.
+ * Echolocation system — pure simulation, no GL resources, safe for unit tests.
+ * Pulses expand radially at PULSE_SPEED px/s, attenuate with distance, are
+ * blocked by walls (raycast per tile edge), and write per-tile reveal/memory
+ * into the World. Rendering reads that state; nothing GL lives here.
  */
 public class EchoVision {
-    public static final class Pulse {
+    public static final float PULSE_SPEED = 240f;   // px/s expansion
+    public static final float REVEAL_DECAY = 0.8f;  // per second
+    public static final float MEMORY_DECAY = 0.045f;
+
+    public enum PulseKind {
+        FINGER_SNAP(64f, 0.45f, 1f),
+        FOOTSTEP(48f, 0.35f, 0f),
+        WHISTLE(160f, 0.7f, 4f),
+        ELECTRONIC(256f, 1.0f, 12f),
+        SCREAM(400f, 1.0f, 25f),
+        THROWN(80f, 0.6f, 0f),
+        AMPLIFIED(640f, 1.2f, 40f);
+
+        public final float maxRadius, intensity, batteryCost;
+        PulseKind(float maxRadius, float intensity, float batteryCost) {
+            this.maxRadius = maxRadius; this.intensity = intensity; this.batteryCost = batteryCost;
+        }
+    }
+
+    public static class Pulse {
         public final Vector2 origin = new Vector2();
-        public float radius;
-        public float maxRadius;
-        public float intensity;
+        public float radius, maxRadius, intensity;
         public float age;
         public PulseKind kind;
+        public boolean alive = true;
     }
-
-    public enum PulseKind { FINGER_SNAP, FOOTSTEP, WHISTLE, ELECTRONIC, SCREAM, THROWN, AMPLIFIED }
 
     private final Array<Pulse> active = new Array<>();
-    private FrameBuffer revealMask;
-    private ShaderProgram shader;
-    private float memoryDecay = 0.6f;
+    private final Pool<Pulse> pulsePool = new Pool<Pulse>(16, 64) {
+        @Override protected Pulse newObject() { return new Pulse(); }
+    };
 
-    public EchoVision() {
-        ShaderProgram.pedantic = false;
-        shader = new ShaderProgram(
-            Gdx.files.internal("shaders/echo.vert"),
-            Gdx.files.internal("shaders/echo.frag")
-        );
-        if (!shader.isCompiled()) {
-            throw new IllegalStateException("Echo shader failed: " + shader.getLog());
-        }
+    private final World world;
+
+    public EchoVision(World world) {
+        this.world = world;
     }
 
+    /** Emits a pulse and publishes a matching AI sound event. */
     public Pulse emit(PulseKind kind, float x, float y) {
-        Pulse p = new Pulse();
+        Pulse p = pulsePool.obtain();
         p.origin.set(x, y);
         p.kind = kind;
-        switch (kind) {
-            case FINGER_SNAP -> { p.maxRadius = 64f;  p.intensity = 0.4f; }
-            case FOOTSTEP    -> { p.maxRadius = 96f;  p.intensity = 0.5f; }
-            case WHISTLE     -> { p.maxRadius = 160f; p.intensity = 0.7f; }
-            case ELECTRONIC  -> { p.maxRadius = 256f; p.intensity = 1.0f; }
-            case SCREAM      -> { p.maxRadius = 400f; p.intensity = 1.0f; }
-            case THROWN      -> { p.maxRadius = 80f;  p.intensity = 0.6f; }
-            case AMPLIFIED   -> { p.maxRadius = 640f; p.intensity = 1.0f; }
-        }
+        p.maxRadius = kind.maxRadius;
+        p.intensity = kind.intensity;
+        p.radius = 0;
+        p.age = 0;
+        p.alive = true;
         active.add(p);
+        world.emitSound(x, y, kind.intensity, kind);
         return p;
     }
 
@@ -64,19 +71,52 @@ public class EchoVision {
         for (int i = active.size - 1; i >= 0; i--) {
             Pulse p = active.get(i);
             p.age += dt;
-            float t = p.age / (p.maxRadius / 180f);
-            p.radius = Math.min(p.maxRadius, p.age * 180f);
-            p.intensity *= (1f - dt * 0.6f);
-            if (p.radius >= p.maxRadius || p.intensity <= 0.01f) active.removeIndex(i);
+            float newRadius = p.radius + PULSE_SPEED * dt;
+
+            // Reveal tiles newly covered by the expanding ring front.
+            revealBand(p, p.radius, newRadius);
+            p.radius = newRadius;
+
+            if (p.radius >= p.maxRadius || p.intensity <= 0.02f) {
+                active.removeIndex(i);
+                pulsePool.free(p);
+            }
+        }
+    }
+
+    /** Writes reveal into tiles in the [from,to) radius band, with occlusion. */
+    private void revealBand(Pulse p, float from, float to) {
+        int tx = (int) (p.origin.x / World.TILE);
+        int ty = (int) (p.origin.y / World.TILE);
+        int r = MathUtils.ceil(to / World.TILE) + 1;
+        int rInner = (int) (from / World.TILE);
+
+        for (int y = ty - r; y <= ty + r; y++) {
+            for (int x = tx - r; x <= tx + r; x++) {
+                float cx = x * World.TILE + World.TILE / 2f;
+                float cy = y * World.TILE + World.TILE / 2f;
+                float d = Vector2.dst(p.origin.x, p.origin.y, cx, cy);
+                if (d < from || d > to) continue;
+
+                Tile tile = world.get(x, y);
+                if (tile == null) continue;
+                if (world.soundBlocked(tx, ty, x, y)) continue;
+
+                float att = 1f - d / p.maxRadius;
+                float strength = p.intensity * att;
+                tile.reveal = Math.min(1f, tile.reveal + strength);
+                if (tile.type != TileType.WALL) {
+                    tile.memory = Math.min(1f, tile.memory + strength * 0.5f);
+                }
+            }
         }
     }
 
     public Array<Pulse> getActive() { return active; }
-    public float getMemoryDecay() { return memoryDecay; }
-    public ShaderProgram getShader() { return shader; }
+    public int activeCount() { return active.size; }
 
-    public void dispose() {
-        if (revealMask != null) revealMask.dispose();
-        shader.dispose();
+    public void reset() {
+        pulsePool.freeAll(active);
+        active.clear();
     }
 }

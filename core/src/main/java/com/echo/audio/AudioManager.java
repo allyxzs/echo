@@ -1,58 +1,66 @@
 package com.echo.audio;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.ObjectMap;
 
-public class AudioManager {
-    private final ObjectMap<String, Sound> sfx = new ObjectMap<>();
-    private final ObjectMap<String, Music> music = new ObjectMap<>();
-    private final Array<SoundInstance> playing = new Array<>();
+/**
+ * Positional audio. All SFX from assets/audio/*.wav are loaded lazily and
+ * played with distance attenuation + stereo pan relative to the listener
+ * (the player). OpenAL backend handles spatialization.
+ */
+public class AudioManager implements Disposable {
+    private final ObjectMap<String, Sound> sounds = new ObjectMap<>();
 
-    private float master = 1f, sfxVol = 1f, musicVol = 0.4f, ambientVol = 0.6f;
-    private Music currentTrack;
+    private float master = 1f, sfxVolume = 0.9f;
 
-    public void load(String key, String path) { sfx.put(key, Gdx.audio.newSound(Gdx.files.internal(path))); }
-    public void loadMusic(String key, String path) { music.put(key, Gdx.audio.newMusic(Gdx.files.internal(path))); }
+    // Listener position (player), set each frame by GameScreen.
+    private float listenerX, listenerY;
 
-    public void play(String key, float x, float y, float listenerX, float listenerY) {
-        Sound s = sfx.get(key);
+    public void setListener(float x, float y) { listenerX = x; listenerY = y; }
+
+    public void play(String name) {
+        play(name, listenerX, listenerY, 1f, 1f);
+    }
+
+    public void play(String name, float x, float y) {
+        play(name, x, y, 1f, 1f);
+    }
+
+    public void play(String name, float x, float y, float volumeScale, float pitch) {
+        Sound s = get(name);
         if (s == null) return;
-        float dist = (float) Math.hypot(x - listenerX, y - listenerY);
-        float vol = MathUtils.clamp(1f - dist / 400f, 0f, 1f) * sfxVol * master;
-        float pan = MathUtils.clamp((x - listenerX) / 200f, -1f, 1f);
-        s.play(vol, 1f, pan);
+        float dx = x - listenerX, dy = y - listenerY;
+        float dist = (float) Math.sqrt(dx * dx + dy * dy);
+        float att = MathUtils.clamp(1f - dist / 420f, 0f, 1f);
+        if (att <= 0.01f) return;
+        float pan = MathUtils.clamp(dx / 240f, -1f, 1f);
+        float vol = att * volumeScale * sfxVolume * master;
+        s.play(vol, pitch, pan);
     }
 
-    public void play(String key) { Sound s = sfx.get(key); if (s != null) s.play(sfxVol * master); }
-
-    public void playMusic(String key, boolean loop) {
-        Music m = music.get(key);
-        if (m == null) return;
-        if (currentTrack != null && currentTrack.isPlaying()) currentTrack.stop();
-        currentTrack = m;
-        currentTrack.setLooping(loop);
-        currentTrack.setVolume(musicVol * master);
-        currentTrack.play();
+    private Sound get(String name) {
+        Sound s = sounds.get(name);
+        if (s == null) {
+            com.badlogic.gdx.files.FileHandle f = Gdx.files.internal("assets/audio/" + name + ".wav");
+            if (f.exists()) {
+                s = Gdx.audio.newSound(f);
+                sounds.put(name, s);
+            } else {
+                return null;
+            }
+        }
+        return s;
     }
 
-    public void stopMusic() { if (currentTrack != null) currentTrack.stop(); }
-
-    public void setVolumes(float master, float sfx, float music, float ambient) {
-        this.master = master; this.sfxVol = sfx; this.musicVol = music; this.ambientVol = ambient;
-        if (currentTrack != null) currentTrack.setVolume(musicVol * master);
+    public void setVolumes(float master, float sfx) {
+        this.master = master; this.sfxVolume = sfx;
     }
 
-    public float getMusicVol() { return musicVol; }
-
-    public void dispose() {
-        stopMusic();
-        for (Sound s : sfx.values()) s.dispose();
-        for (Music m : music.values()) m.dispose();
+    @Override public void dispose() {
+        for (Sound s : sounds.values()) s.dispose();
+        sounds.clear();
     }
 }
-
-class SoundInstance {}

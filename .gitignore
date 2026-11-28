@@ -3,8 +3,6 @@
 build/
 out/
 *.class
-*.jar
-!gradle/wrapper/gradle-wrapper.jar
 
 # IDE
 .idea/
@@ -21,18 +19,14 @@ out/
 .DS_Store
 Thumbs.db
 
-# Runtime data (saves, logs, captured screenshots)
+# Runtime data
 saves/
 logs/
 *.log
 
-# Local secrets — never commit
+# Secrets — never commit
 *.env
 *.key
 *.pem
 local.properties
 secrets.properties
-
-# Generated at packaging time
-dist/
-EchoGame-v2.0.0.zip
