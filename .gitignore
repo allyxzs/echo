@@ -1,32 +1,38 @@
-# Gradle
+# Java / Gradle
 .gradle/
 build/
 out/
-
-# Java
 *.class
-*.log
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
 
 # IDE
 .idea/
-.vscode/
 *.iml
-.classpath
-.project
+*.ipr
+*.iws
+.vscode/
 .settings/
+.project
+.classpath
+*.launch
 
-# Security
-.env
-.env.*
-!.env.example
-*.key
-*.pem
-*.jks
-*.keystore
-
-# Operating system
+# OS
 .DS_Store
 Thumbs.db
 
-# Archives
-*.zip
+# Runtime data (saves, logs, captured screenshots)
+saves/
+logs/
+*.log
+
+# Local secrets — never commit
+*.env
+*.key
+*.pem
+local.properties
+secrets.properties
+
+# Generated at packaging time
+dist/
+EchoGame-v2.0.0.zip

@@ -1,9 +1,0 @@
-<svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
-  <rect width="300" height="200" fill="#0a0a0a"/>
-  <circle cx="90" cy="110" r="70" fill="#0ff" opacity="0.15"/>
-  <circle cx="90" cy="110" r="2" fill="#fff"/>
-  <path d="M40 110 L140 110" stroke="#fff" stroke-width="1" opacity="0.3"/>
-  <path d="M90 60 L90 160" stroke="#fff" stroke-width="1" opacity="0.3"/>
-  <rect x="190" y="70" width="20" height="80" fill="#555"/>
-  <text x="220" y="110" font-family="monospace" font-size="12" fill="#888">Lembre-se</text>
-</svg>

@@ -1,12 +1,66 @@
+version = '2.0.0'
+ext {
+    gdxVersion = '1.12.1'
+    junitVersion = '5.10.2'
+}
+
 allprojects {
     apply plugin: 'java'
-    sourceCompatibility = 17
-    targetCompatibility = 17
+    group = 'com.echo'
+    version = rootProject.version
+
+    repositories { mavenCentral() }
+
+    java {
+        toolchain { languageVersion = JavaLanguageVersion.of(17) }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 17
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+        testLogging {
+            events 'passed', 'skipped', 'failed'
+            exceptionFormat 'full'
+        }
+    }
 }
 
 project(':core') {
-    dependencies { implementation "com.badlogicgames.gdx:gdx:1.12.1" }
+    dependencies {
+        api "com.badlogicgames.gdx:gdx:$gdxVersion"
+        testImplementation "org.junit.jupiter:junit-jupiter:$junitVersion"
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
 }
+
 project(':desktop') {
-    dependencies { implementation project(':core'); implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:1.12.1"; implementation "com.badlogicgames.gdx:gdx-platform:1.12.1:natives-desktop" }
+    dependencies {
+        implementation project(':core')
+        implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+        runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    }
+
+    // Assets live at the repository root; the working directory for `run` and for
+    // packaged distributions points there, so paths resolve identically in both.
+    tasks.register('run', JavaExec) {
+        dependsOn classes
+        mainClass = 'com.echo.desktop.DesktopLauncher'
+        classpath = sourceSets.main.runtimeClasspath
+        workingDir = rootProject.file('assets')
+    }
+
+    tasks.register('dist', Jar) {
+        dependsOn ':core:jar', classes
+        archiveFileName = "echo-${project.version}.jar"
+        duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+        manifest { attributes 'Main-Class': 'com.echo.desktop.DesktopLauncher' }
+        from sourceSets.main.output
+        from project(':core').sourceSets.main.output
+        from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class'
+    }
 }
