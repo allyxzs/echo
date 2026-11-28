@@ -1,0 +1,6 @@
+<svg width="300" height="200" viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">
+  <rect width="300" height="200" fill="#0a0a0a"/>
+  <circle cx="150" cy="100" r="30" fill="#0ff" opacity="0.20"/>
+  <circle cx="150" cy="100" r="2" fill="#fff"/>
+  <text x="150" y="170" font-family="monospace" font-size="12" fill="#666" text-anchor="middle">Recursos: 3/5</text>
+</svg>

@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# Java
+*.class
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Security
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.jks
+*.keystore
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Archives
+*.zip
