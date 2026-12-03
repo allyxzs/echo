@@ -182,7 +182,7 @@ public class MainMenuScreen implements ScreenManager.Screen {
         }
 
         font.setColor(0.4f, 0.45f, 0.55f, 1);
-        font.draw(batch, "v2.1.0", EchoGame.VIRTUAL_W - 40, 14);
+        font.draw(batch, "v" + EchoGame.VERSION, EchoGame.VIRTUAL_W - 40, 14);
         font.draw(batch, "WASD move · SPACE snap · E whistle · Q pulse", x, 14);
 
         if (settingsOpen) {

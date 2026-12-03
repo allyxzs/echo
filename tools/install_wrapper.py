@@ -23,7 +23,7 @@ import tempfile
 import urllib.request
 import zipfile
 
-GRADLE_VERSION = "8.7"
+GRADLE_VERSION = "8.10.2"
 DIST_URL = f"https://services.gradle.org/distributions/gradle-{GRADLE_VERSION}-bin.zip"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WRAPPER_DIR = os.path.join(ROOT, "gradle", "wrapper")

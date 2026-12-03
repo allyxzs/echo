@@ -1,4 +1,4 @@
-# Art Direction — ECHO 2.1
+# Art Direction — ECHO 2.2
 
 ## Palette
 

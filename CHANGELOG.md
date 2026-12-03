@@ -1,5 +1,25 @@
 # CHANGELOG — ECHO
 
+## 2.2.0 — Build stability update
+
+### Fixed
+- Added the missing `Tile` import in `EchoVision`, which stopped Java
+  compilation in the 2.1.0 GitHub Actions run.
+- Removed an obsolete local `Array.java` placeholder; LibGDX's `Array` is used
+  explicitly across the project.
+- Removed a broken asset setup fallback that referred to generator scripts
+  not included in the release. The bundled assets are complete and kept intact.
+- Corrected the package script to create a ZIP with project files directly at
+  its root, ready to unpack into an empty repository.
+
+### Improved
+- Updated the GitHub Actions runtimes and Gradle action. Cache access is
+  disabled after the reported cache service outage; build, tests, and desktop
+  packaging now run in one Gradle command.
+- Aligned the Gradle wrapper bootstrap, project version, desktop title, and
+  in-game version label to 2.2.0 / Gradle 8.10.2.
+- Updated setup and project documentation to match the files actually shipped.
+
 ## 2.1.0 — The Sound of Darkness
 
 ### Fixed

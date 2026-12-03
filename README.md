@@ -1,4 +1,4 @@
-# ECHO 2.1 — The Sound of Darkness
+# ECHO 2.2 — The Sound of Darkness
 
 ![ECHO](assets/artwork/banner.png)
 
@@ -64,11 +64,6 @@ for the creatures hunting you by sound.
 # one-time: fetch the official Gradle wrapper jar (services.gradle.org)
 python3 tools/install_wrapper.py
 
-# generate assets if the repository was cloned without PNG/WAV binaries
-python3 tools/generate_assets.py
-python3 tools/generate_audio.py
-python3 tools/generate_font.py
-
 # run
 ./gradlew desktop:run
 ```
@@ -85,22 +80,28 @@ Tests:
 core/     engine, gameplay, AI, rendering, save (LibGDX, GLSL 100 shaders)
 desktop/  LWJGL3 launcher
 assets/   sprites/, tilesets/, ui/, audio/, artwork/, shaders/
-tools/    asset generators, validators, packaging, wrapper bootstrap
+tools/    asset validators, packaging, wrapper bootstrap
 docs/     design documents
 ```
 
 ## Development status
 
-**v2.1.0 — vertical slice.** Chapter 1 complete and playable; chapters 2–6,
+**v2.2.0 — stable build update.** Chapter 1 complete and playable; chapters 2–6,
 four additional enemy species, upgrades and multiple endings are planned (see
 `docs/GAME_DESIGN.md` roadmap section and `CHANGELOG.md`).
 
+Version 2.2.0 fixes the missing Java import that stopped compilation and
+refreshes the GitHub Actions toolchain. CI now compiles, tests, and packages
+the desktop build in one Gradle invocation. Gradle cache access is disabled in
+CI so temporary cache service outages do not produce restore/save failures.
+
 ## License
 
-MIT — see [LICENSE](LICENSE). All art, audio and code are original and
-generated in-repo by the scripts in `tools/`.
+MIT — see [LICENSE](LICENSE). The included art, audio, and code are original
+project materials.
 
 ## Credits
 
-Built with [LibGDX](https://libgdx.com/). Conceptual references: Darkwood,
-SIGNALIS, Hyper Light Drifter — no assets from these games are used.
+Built with [LibGDX](https://libgdx.com/). The included artwork and audio are
+original project assets. Conceptual references: Darkwood, SIGNALIS, Hyper
+Light Drifter — no assets from these games are used.

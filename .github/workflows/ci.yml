@@ -2,47 +2,47 @@ name: ECHO CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
   pull_request:
-    branches: [ main, master ]
+    branches: [main, master]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: "8.10.2"
+          gradle-version: '8.10.2'
+          # The previous run could not reach the cache service. The cache is
+          # optional, so CI builds directly and avoids cache restore/save noise.
+          cache-disabled: true
 
-      - name: Validate assets exist
+      - name: Validate assets
         run: python3 tools/validate_assets.py
 
       - name: Validate README references
         run: python3 tools/validate_readme.py
 
-      - name: Compile
-        run: gradle build -x test --stacktrace
+      - name: Compile, test, and package desktop
+        run: gradle clean test :desktop:dist --no-daemon --stacktrace
 
-      - name: Run tests
-        run: gradle test --stacktrace
-
-      - name: Package desktop jar
-        run: gradle :desktop:dist
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload desktop jar
+        uses: actions/upload-artifact@v6
         with:
-          name: echo-desktop
-          path: desktop/build/libs/*.jar
+          name: echo-desktop-2.2.0
+          path: desktop/build/libs/echo-2.2.0.jar
           if-no-files-found: error

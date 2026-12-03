@@ -1,4 +1,4 @@
-# Game Design — ECHO 2.1
+# Game Design — ECHO 2.2
 
 ## Pillars
 1. Sound is sight. Sound is danger.

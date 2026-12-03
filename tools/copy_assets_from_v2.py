@@ -1,16 +1,15 @@
 #!/usr/bin/env python3
 """
-Copy generated PNG/WAV assets from EchoGame-v2.0.0 into this project (v2.1.0).
+Copy PNG/WAV assets from EchoGame-v2.0.0 into this project (v2.2.0).
 
 Run from the parent of both projects:
-    python3 EchoGame-v2.1.0/tools/copy_assets_from_v2.py
+    python3 EchoGame-v2.2.0/tools/copy_assets_from_v2.py
 
-Falls back to regenerating via tools/generate_assets.py + tools/generate_audio.py
-if the v2.0.0 folder is not present.
+If the v2.0.0 project is not next to this folder, the bundled assets are left
+untouched. This release includes its complete asset set.
 """
 import os
 import shutil
-import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,20 +19,10 @@ V2_ASSETS = os.path.join(V2, "assets")
 
 DIRS = ["sprites", "tilesets", "ui", "artwork", "effects", "audio"]
 
-def regenerate() -> int:
-    print("v2.0.0 not found — regenerating assets with Pillow/stdlib...")
-    for script in ("generate_assets.py", "generate_audio.py"):
-        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", script)],
-                           cwd=ROOT)
-        if r.returncode != 0:
-            print("regeneration failed for", script, file=sys.stderr)
-            return 1
-    return 0
-
 def main() -> int:
     if not os.path.isdir(V2_ASSETS):
-        if regenerate() != 0:
-            return 1
+        print("ECHO 2.0.0 assets not found; using the bundled 2.2.0 assets.")
+        return 0
 
     copied = 0
     for d in DIRS:

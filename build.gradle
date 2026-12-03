@@ -1,5 +1,5 @@
-// ECHO 2.1.0 — The Sound of Darkness
-version = '2.1.0'
+// ECHO 2.2.0 — The Sound of Darkness
+version = '2.2.0'
 ext {
     gdxVersion = '1.12.1'
     junitVersion = '5.10.2'
