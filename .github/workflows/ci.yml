@@ -26,7 +26,7 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.10.2'
+          gradle-version: '9.9.3'
           # The previous run could not reach the cache service. The cache is
           # optional, so CI builds directly and avoids cache restore/save noise.
           cache-disabled: true
@@ -37,12 +37,18 @@ jobs:
       - name: Validate README references
         run: python3 tools/validate_readme.py
 
-      - name: Compile, test, and package desktop
-        run: gradle clean test :desktop:dist --no-daemon --stacktrace
+      - name: Compile Java sources
+        run: gradle clean :core:compileJava :desktop:compileJava --no-daemon --stacktrace
+
+      - name: Run core tests
+        run: gradle :core:test --no-daemon --stacktrace
+
+      - name: Package desktop JAR
+        run: gradle :desktop:dist --no-daemon --stacktrace
 
       - name: Upload desktop jar
         uses: actions/upload-artifact@v6
         with:
-          name: echo-desktop-2.2.0
-          path: desktop/build/libs/echo-2.2.0.jar
+          name: echo-desktop-2.5.0
+          path: desktop/build/libs/echo-2.5.0.jar
           if-no-files-found: error

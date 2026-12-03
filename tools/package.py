@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Package ECHO v2.2.0 into EchoGame-v2.2.0.zip, with project files at ZIP root.
+Package ECHO v2.5.0 into EchoGame-v2.5.0.zip, with project files at ZIP root.
 Excludes .git, caches, builds, credentials; validates the zip afterwards.
 
 Usage: python3 tools/package.py            (from anywhere)
@@ -12,12 +12,12 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PARENT = os.path.dirname(ROOT)
 NAME = os.path.basename(ROOT)
-OUT = os.path.join(PARENT, "EchoGame-v2.2.0.zip")
+OUT = os.path.join(PARENT, "EchoGame-v2.5.0.zip")
 
 EXCLUDE_DIRS = {".git", ".gradle", "build", "bin", "out", ".idea", ".vscode",
                 "__pycache__", "node_modules", "saves", "logs"}
 EXCLUDE_EXT = {".log", ".tmp", ".env", ".key", ".pem", ".class"}
-EXCLUDE_NAMES = {"EchoGame-v2.0.0.zip", "EchoGame-v2.1.0.zip", "EchoGame-v2.2.0.zip", "secrets.properties",
+EXCLUDE_NAMES = {"EchoGame-v2.0.0.zip", "EchoGame-v2.1.0.zip", "EchoGame-v2.2.0.zip", "EchoGame-v2.5.0.zip", "secrets.properties",
                  "local.properties", "desktop.ini", ".DS_Store"}
 
 

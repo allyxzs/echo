@@ -1,6 +1,7 @@
 package com.echo.props;
 
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.echo.assets.Assets;
 
 /** A hand-placed decorative / interactive object in the world. */
 public class Prop {

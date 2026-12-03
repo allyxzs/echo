@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Copy PNG/WAV assets from EchoGame-v2.0.0 into this project (v2.2.0).
+Copy PNG/WAV assets from EchoGame-v2.0.0 into this project (v2.5.0).
 
 Run from the parent of both projects:
-    python3 EchoGame-v2.2.0/tools/copy_assets_from_v2.py
+    python3 EchoGame-v2.5.0/tools/copy_assets_from_v2.py
 
 If the v2.0.0 project is not next to this folder, the bundled assets are left
 untouched. This release includes its complete asset set.
@@ -21,7 +21,7 @@ DIRS = ["sprites", "tilesets", "ui", "artwork", "effects", "audio"]
 
 def main() -> int:
     if not os.path.isdir(V2_ASSETS):
-        print("ECHO 2.0.0 assets not found; using the bundled 2.2.0 assets.")
+        print("ECHO 2.0.0 assets not found; using the bundled 2.5.0 assets.")
         return 0
 
     copied = 0

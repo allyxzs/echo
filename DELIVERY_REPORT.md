@@ -1,35 +1,33 @@
-# ECHO 2.2.0 — Release notes
+# ECHO 2.5.0 — CI corrections
 
-## Corrections from 2.1.0
+## Root causes fixed
 
-The GitHub Actions `Compile` step failed because `EchoVision.java` referenced
-`Tile` without importing `com.echo.world.Tile`. The import is present in this
-release. The screenshots also showed the Gradle cache service returning HTTP
-400 and reporting that it was temporarily unavailable. CI no longer depends on
-that cache: its Gradle cache is disabled and the workflow uses current action
-runtimes.
+The 2.2.0 workflow stopped in its combined Gradle step. A direct Java compile
+and execution of the bundled JUnit suite exposed the remaining failures:
 
-## Improvements
+- `Prop` used `Assets` without importing it.
+- Screens called `AudioManager.play(name, volumeScale)`, but that overload did
+  not exist.
+- `SaveSystemTest` used assertions without importing them, and `AiTest`
+  compared two incompatible generic `Class` types.
+- AI tests bypassed `EnemyManager`, so emitted world sounds never reached the
+  enemies; two sound stimuli were also outside their intended thresholds.
+- The negative-coordinate collision check treated `-4` pixels as tile zero
+  because Java truncates negative floats toward zero.
+- The Listener test expected one exact calm state despite its normal idle and
+  patrol cycle.
 
-- Compile, JUnit tests, and desktop JAR packaging run in one Gradle invocation.
-- The workflow uploads the versioned `echo-2.2.0.jar` artifact.
-- Project labels, Gradle version, setup script, and README now match v2.2.0.
-- Removed a stale Java placeholder and corrected asset setup so it no longer
-  calls generator scripts that are not included in the ZIP.
-- The packaging script now places the project files at the ZIP root for a
-  clean repository import.
+These code and test issues are corrected. Gradle is updated from 8.10.2 to
+9.9.3, and CI reports compile, test, and packaging results in separate steps.
 
-## Verification notes
+## Verification
 
-The asset and README validators are included and run in CI before Gradle. This
-workspace does not contain a Java compiler or Gradle installation, so a local
-Gradle compilation could not be run here. GitHub Actions will perform the full
-compile, test, and desktop packaging sequence after the ZIP is pushed.
+- All core and desktop Java sources plus tests compiled with `-source 17`
+  and `-target 17`.
+- JUnit: **36 tests passed, 0 failed**.
+- Asset and README validators passed; ZIP integrity checked.
+- The Gradle distribution checksum is pinned and verified by the wrapper
+  bootstrap before extraction.
 
-## Requirements
-
-- Java 17+
-- OpenGL 2.0+ capable GPU
-- Linux, Windows, or macOS
-
-See `README.md` for project and gameplay details.
+The full Gradle task graph and desktop fat-JAR packaging were not run here;
+GitHub Actions will report these as separate steps on the next push.

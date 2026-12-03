@@ -8,7 +8,7 @@ import com.echo.EchoGame;
 public class DesktopLauncher {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration cfg = new Lwjgl3ApplicationConfiguration();
-        cfg.setTitle("ECHO 2.2 — The Sound of Darkness");
+        cfg.setTitle("ECHO 2.5 — The Sound of Darkness");
         cfg.setWindowedMode(1280, 720);
         cfg.setResizable(true);
         cfg.useVsync(true);

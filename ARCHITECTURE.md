@@ -1,4 +1,4 @@
-# Architecture — ECHO 2.2
+# Architecture — ECHO 2.5
 
 ## Modules
 

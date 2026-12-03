@@ -17,13 +17,13 @@ import com.echo.screens.ScreenManager;
 import com.echo.systems.SaveSystem;
 
 /**
- * ECHO 2.2.0 — entrypoint. Virtual resolution 320x180 with nearest-neighbor
+ * ECHO 2.5.0 — entrypoint. Virtual resolution 320x180 with nearest-neighbor
  * upscaling (pixel-perfect integer scaling where possible).
  */
 public class EchoGame extends ApplicationAdapter {
     public static final int VIRTUAL_W = 320;
     public static final int VIRTUAL_H = 180;
-    public static final String VERSION = "2.2.0";
+    public static final String VERSION = "2.5.0";
 
     private SpriteBatch batch;
     private OrthographicCamera camera;

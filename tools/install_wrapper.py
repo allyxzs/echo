@@ -15,6 +15,7 @@ Usage:  python3 tools/install_wrapper.py
 Requires: internet access + Python 3.8+ (stdlib only).
 """
 import os
+import hashlib
 import shutil
 import struct
 import subprocess
@@ -23,7 +24,8 @@ import tempfile
 import urllib.request
 import zipfile
 
-GRADLE_VERSION = "8.10.2"
+GRADLE_VERSION = "9.9.3"
+GRADLE_SHA256 = "4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b"
 DIST_URL = f"https://services.gradle.org/distributions/gradle-{GRADLE_VERSION}-bin.zip"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WRAPPER_DIR = os.path.join(ROOT, "gradle", "wrapper")
@@ -55,6 +57,14 @@ def main() -> int:
             urllib.request.urlretrieve(DIST_URL, zip_path)
         except Exception as e:
             print("download failed:", e, file=sys.stderr)
+            return 1
+
+        digest = hashlib.sha256()
+        with open(zip_path, "rb") as downloaded:
+            for block in iter(lambda: downloaded.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != GRADLE_SHA256:
+            print("Gradle distribution checksum mismatch; refusing to install wrapper", file=sys.stderr)
             return 1
 
         with zipfile.ZipFile(zip_path) as z:

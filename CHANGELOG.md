@@ -1,5 +1,21 @@
 # CHANGELOG — ECHO
 
+## 2.5.0 — CI and AI test corrections
+
+### Fixed
+- AI tests now route emitted sounds through `EnemyManager`, matching the real
+  game event path instead of updating enemies without delivering events.
+- Adjusted two test sound positions to stay within the Listener's hearing range
+  and the Stalker's acquisition threshold.
+- Pinned and checksum-verified the Gradle 9.9.3 distribution. The prior CI run
+  reported that Gradle 8.10.2 was out of date.
+
+### Improved
+- CI now has separate Java compilation, core test, and desktop JAR steps, so
+  GitHub Actions identifies which phase fails.
+- Updated release labels, README, packaging output, and desktop artifact name
+  to version 2.5.0.
+
 ## 2.2.0 — Build stability update
 
 ### Fixed
@@ -17,7 +33,7 @@
   disabled after the reported cache service outage; build, tests, and desktop
   packaging now run in one Gradle command.
 - Aligned the Gradle wrapper bootstrap, project version, desktop title, and
-  in-game version label to 2.2.0 / Gradle 8.10.2.
+  in-game version label to 2.5.0 / Gradle 9.9.3.
 - Updated setup and project documentation to match the files actually shipped.
 
 ## 2.1.0 — The Sound of Darkness

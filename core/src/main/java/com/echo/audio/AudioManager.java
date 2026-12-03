@@ -25,6 +25,11 @@ public class AudioManager implements Disposable {
         play(name, listenerX, listenerY, 1f, 1f);
     }
 
+    /** Plays at the listener position with a caller-provided volume scale. */
+    public void play(String name, float volumeScale) {
+        play(name, listenerX, listenerY, volumeScale, 1f);
+    }
+
     public void play(String name, float x, float y) {
         play(name, x, y, 1f, 1f);
     }

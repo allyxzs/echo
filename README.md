@@ -1,4 +1,4 @@
-# ECHO 2.2 — The Sound of Darkness
+# ECHO 2.5 — The Sound of Darkness
 
 ![ECHO](assets/artwork/banner.png)
 
@@ -86,14 +86,15 @@ docs/     design documents
 
 ## Development status
 
-**v2.2.0 — stable build update.** Chapter 1 complete and playable; chapters 2–6,
+**v2.5.0 — CI reliability update.** Chapter 1 complete and playable; chapters 2–6,
 four additional enemy species, upgrades and multiple endings are planned (see
 `docs/GAME_DESIGN.md` roadmap section and `CHANGELOG.md`).
 
-Version 2.2.0 fixes the missing Java import that stopped compilation and
-refreshes the GitHub Actions toolchain. CI now compiles, tests, and packages
-the desktop build in one Gradle invocation. Gradle cache access is disabled in
-CI so temporary cache service outages do not produce restore/save failures.
+Version 2.5.0 fixes the missing Java import from 2.1.0 and corrects AI tests
+that bypassed the game's sound-event dispatcher. CI uses Gradle 9.9.3 and
+separate compile, test, and packaging steps so failures identify their stage.
+Gradle cache access is disabled in CI to avoid the cache service errors seen
+in earlier runs.
 
 ## License
 

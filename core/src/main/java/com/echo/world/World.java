@@ -37,6 +37,9 @@ public class World {
     }
 
     public boolean blocksMovement(float px, float py) {
+        if (!Float.isFinite(px) || !Float.isFinite(py)
+                || px < 0f || py < 0f
+                || px >= width * TILE || py >= height * TILE) return true;
         Tile t = get((int) (px / TILE), (int) (py / TILE));
         return t == null || t.blocksMovement();
     }
