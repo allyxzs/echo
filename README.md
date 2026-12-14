@@ -1,108 +1,134 @@
-# ECHO 2.5 — The Sound of Darkness
+# ECHO 3.0 — The Sound of Darkness
 
-![ECHO](assets/artwork/banner.png)
+[![CI](https://github.com/allyxzs/echo/actions/workflows/ci.yml/badge.svg)](https://github.com/allyxzs/echo/actions/workflows/ci.yml)
+![versão](https://img.shields.io/badge/vers%C3%A3o-3.0.0-63F5E6)
+![Java](https://img.shields.io/badge/Java-17%2B-E5AE56)
+![LibGDX](https://img.shields.io/badge/LibGDX-1.12.1-2D8CFF)
+![licença](https://img.shields.io/badge/licen%C3%A7a-MIT-405E4C)
 
-**Every sound reveals something. Every sound attracts something.**
+![ECHO — pulso de ecolocalização revelando a enfermaria](docs/assets/cover.png)
 
-A psychological-horror stealth game in 2D top-down pixel art. You wake in
-Complex E-09, a drowned underground research facility. Your experimental
-echolocation device is the only way to *see* — and every emission is a beacon
-for the creatures hunting you by sound.
+**Todo som revela alguma coisa. Todo som atrai alguma coisa.**
+
+Horror psicológico de furtividade em pixel art 2D top-down. Você acorda no
+Complexo E-09, uma instalação de pesquisa subterrânea inundada. Seu
+dispositivo experimental de ecolocalização é a única forma de *enxergar* —
+e cada emissão é um farol para as criaturas que caçam pelo som.
+
+![ECHO em movimento: da enfermaria ao laboratório, com o Stalker rastreando](docs/assets/demo.gif)
+
+*Quadros renderizados headless a partir da simulação real do jogo (mesmo
+mapa, mesma ecolocalização, mesma IA e mesmos sprites) — não é arte
+conceitual.*
 
 ---
 
-## Gameplay
+## O capítulo 1 — O Despertar
 
-- **Echolocation vision** — 7 emission types (finger snap, footsteps, whistle,
-  electronic pulse, scream, thrown object, amplified pulse), each with its own
-  radius, battery cost and risk. Pulses expand as wavefronts, are occluded by
-  walls, attenuate with distance and leave a fading "visual memory".
-- **Sound-driven AI** — creatures never read your position; they hunt real
-  sound events. Two implemented species with distinct behaviors:
-  - **The Listener** — blind, hypersensitive; investigates any noise and sprints
-    to the last pulse origin.
-  - **The Stalker** — circles at a distance, waits for silence, strikes when
-    you are vulnerable, retreats and returns.
-- **Handcrafted Chapter 1 — The Awakening** — hospital ward, corridors,
-  destroyed lab, security room, storage, maintenance, generator room, secret
-  passage and sector exit, decorated with beds, monitors, crates, puddles,
-  emergency lights and overgrowth.
-- **Survival systems** — health, stamina, battery, inventory (medkits, fuses,
-  keycards), objective chain, checkpoints with schema-versioned saves
-  (checksummed, atomic-ish writes), pause / game over / chapter-complete flows.
+Enfermaria → depósito (o fusível) → gerador → saída do setor, passando por
+laboratório destruído, sala de segurança, manutenção e uma passagem secreta
+com um fragmento dos arquivos do E-09. Na 3.0.0 o capítulo é **completável
+de ponta a ponta**: as salas da 2.5.0 eram caixas isoladas sem portas e o
+jogador nunca saía da enfermaria (80 de 551 tiles alcançáveis; agora 586,
+com teste de conectividade provando a rota).
 
-![cover](assets/artwork/cover.png)
+![Mapa do capítulo 1 revelado por pulsos amplificados](docs/assets/mapa.png)
 
-*Concept art / asset previews — not captured gameplay footage.*
+## Como joga
 
-## Controls
+- **Visão por ecolocalização** — 7 tipos de emissão (estalo, passos, assobio,
+  pulso eletrônico, grito, distrator arremessado, pulso amplificado), cada um
+  com raio, custo de bateria e risco próprios. Os pulsos expandem como
+  frentes de onda, são ocluídos por paredes, atenuam com a distância, reagem
+  ao material do piso e deixam uma "memória visual" que desvanece.
+- **IA movida a som de verdade** — as criaturas nunca leem sua posição; elas
+  caçam eventos sonoros reais, abafados por paredes:
+  - **O Listener** — cego e hipersensível; investiga qualquer ruído e corre
+    para a origem do último pulso forte.
+  - **O Stalker** — circula a última posição ouvida, espera o silêncio, ataca
+    onde o som veio (se você saiu quieto, ele morde o escuro), recua e volta.
+- **Sobrevivência** — vida, fôlego, bateria, inventário utilizável (kit
+  médico, bateria sobressalente, distratores, fusível, documento), cadeia de
+  objetivos, checkpoints automáticos (fusível e gerador) e manuais no menu
+  de pausa, save versionado com checksum e escrita atômica em `~/.echo2`.
+- **Interface em pt-BR**, resolução virtual 320×180 com upscale
+  nearest-neighbor.
 
-| Key | Action |
+![Sala de segurança: o Listener revelado pelo pulso eletrônico](docs/assets/seguranca.png)
+
+## Controles
+
+| Tecla | Ação |
 |---|---|
-| WASD / arrows | Move |
-| Shift | Run (noise) |
-| Ctrl | Crouch (quiet, slow) |
-| Space | Finger snap (short, cheap) |
-| E | Whistle (medium, medium risk) |
-| Q | Electronic pulse (long, high risk) |
-| F | Scream (very long, extreme risk) |
-| G | Throw object |
-| R | Amplified pulse (enormous, critical) |
-| X | Interact |
-| Tab | Inventory |
-| Esc | Pause |
+| WASD / setas | Mover |
+| Shift | Correr (faz barulho) |
+| Ctrl | Agachar (silencioso, lento) |
+| Espaço | Estalo de dedos (curto, barato) |
+| E | Assobio (médio) |
+| Q | Pulso eletrônico (longo, arriscado) |
+| F | Grito (longíssimo, extremo) |
+| G | Arremessar distrator |
+| R | Pulso amplificado (exige o gerador ligado) |
+| X | Interagir / pegar item |
+| 1 / 2 | Usar kit médico / bateria |
+| Tab | Inventário |
+| Esc | Pausar |
 
-## Requirements
+## Como rodar
 
-- Java 17+ (bundled via Gradle toolchain)
-- OpenGL 2.0+ capable GPU (integrated is fine)
-- Linux / Windows / macOS
-
-## Build & run
+Requisitos: Java 17+ e GPU com OpenGL 2.0+ (integrada serve). Linux,
+Windows ou macOS.
 
 ```bash
-# one-time: fetch the official Gradle wrapper jar (services.gradle.org)
+# uma vez: busca o jar oficial do Gradle Wrapper (services.gradle.org)
 python3 tools/install_wrapper.py
 
-# run
+# jogar
 ./gradlew desktop:run
+
+# testes (59) + validadores + smoke headless do mapa
+make verify
+
+# jar jogável com os assets dentro (roda de qualquer pasta)
+./gradlew :desktop:dist
+java -jar desktop/build/libs/echo-3.0.0.jar
+java -jar desktop/build/libs/echo-3.0.0.jar --smoke   # checagem sem janela
 ```
 
-Tests:
+![Verificação: testes, validadores e smoke](docs/assets/terminal.png)
 
-```bash
-./gradlew test
-```
-
-## Project layout
+## Estrutura do projeto
 
 ```
-core/     engine, gameplay, AI, rendering, save (LibGDX, GLSL 100 shaders)
-desktop/  LWJGL3 launcher
+core/     simulação + telas (LibGDX; núcleo sem GL, testável headless)
+desktop/  launcher LWJGL3 (+ --smoke/--version)
 assets/   sprites/, tilesets/, ui/, audio/, artwork/, shaders/
-tools/    asset validators, packaging, wrapper bootstrap
-docs/     design documents
+tools/    validadores de assets/README, empacotamento, bootstrap do wrapper
+docs/     design, direção de arte e imagens deste README (docs/assets/)
 ```
 
-## Development status
+## Estado e limites honestos
 
-**v2.5.0 — CI reliability update.** Chapter 1 complete and playable; chapters 2–6,
-four additional enemy species, upgrades and multiple endings are planned (see
-`docs/GAME_DESIGN.md` roadmap section and `CHANGELOG.md`).
+**v3.0.0 — o capítulo jogável.** Correções e novidades completas no
+[CHANGELOG](CHANGELOG.md). Resumo: mapa conectado e completável, fusível e
+pickups reais, IA sem telepatia e com audição abafada por paredes, telas que
+não resetam a partida ao pausar, fonte que não quebra na primeira tela,
+save schema 4 (saves da 2.5.0 continuam carregando), jar com assets dentro
+e 59 testes verdes.
 
-Version 2.5.0 fixes the missing Java import from 2.1.0 and corrects AI tests
-that bypassed the game's sound-event dispatcher. CI uses Gradle 9.9.3 and
-separate compile, test, and packaging steps so failures identify their stage.
-Gradle cache access is disabled in CI to avoid the cache service errors seen
-in earlier runs.
+Limites: só o capítulo 1 está implementado (2–6, outras 4 espécies, upgrades
+e finais múltiplos são plano — ver `docs/GAME_DESIGN.md`); a verificação
+desta versão foi headless (testes, smoke e quadros renderizados da
+simulação), sem sessão jogada em janela real nem áudio ouvido de verdade;
+a fonte pixel `assets/ui/font.fnt` segue sem o atlas `font.png` (a interface
+usa a fonte embutida do LibGDX, que tem acentos).
 
-## License
+## Licença
 
-MIT — see [LICENSE](LICENSE). The included art, audio, and code are original
-project materials.
+MIT — ver [LICENSE](LICENSE). Arte, áudio e código incluídos são materiais
+originais do projeto.
 
-## Credits
+## Créditos
 
-Built with [LibGDX](https://libgdx.com/). The included artwork and audio are
-original project assets. Conceptual references: Darkwood, SIGNALIS, Hyper
-Light Drifter — no assets from these games are used.
+Feito com [LibGDX](https://libgdx.com/). Referências conceituais: Darkwood,
+SIGNALIS, Hyper Light Drifter — nenhum asset desses jogos é usado.

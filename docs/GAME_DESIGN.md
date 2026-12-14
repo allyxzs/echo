@@ -1,4 +1,4 @@
-# Game Design — ECHO 2.5
+# Game Design — ECHO 3.0
 
 ## Pillars
 1. Sound is sight. Sound is danger.
@@ -29,8 +29,8 @@ autosave.
 
 ## Economy
 - Battery: passive drain 0.35/s; snap 1, whistle 4, electronic 12, scream 25,
-  amplified 40. Medkit +35 HP, battery pack +40 battery (planned spawns).
-- Checkpoints: generator activation, chapter completion, manual save in pause.
+  amplified 40. Medkit +35 HP, battery pack +40 battery (pickups placed in ch. 1).
+- Checkpoints: fuse pickup, generator activation, chapter completion, manual save in pause.
 
 ## Endings (planned, not in this release)
 The Escape / The Truth / The Sacrifice / The Resonance / The Silence — gated by

@@ -1,5 +1,60 @@
 # CHANGELOG — ECHO
 
+## 3.0.0 — O capítulo jogável
+
+A 2.5.0 não era completável: as salas eram caixas isoladas sem portas (o
+jogador alcançava 80 de 551 tiles e nunca saía da enfermaria), não existia
+fusível em lugar nenhum, a porta de saída ficava fora da parede e nunca
+abria, e toda tela quebrava na primeira renderização (a fonte referenciava
+um `font.png` que nunca foi enviado). Cada bug abaixo foi reproduzido antes
+da correção e virou teste de regressão.
+
+### Corrigido
+- Mapa do capítulo 1 conectado (corredores/portas entre todas as salas,
+  passagem secreta funcional) e extraído para `world/ChapterOne`, com teste
+  de conectividade: spawn → fusível → gerador → saída (586 tiles).
+- Fusível, kits, baterias, distratores e documento agora existem como
+  pickups coletáveis (X); gerador ligado abre a porta do setor; cadeia de
+  objetivos avança de verdade; checkpoints automáticos no fusível/gerador.
+- IA sem telepatia: Stalker ataca/recua em relação à última posição ouvida
+  (antes lia `player.pos` e seguia até teleporte silencioso); Listener não
+  corre mais para o canto (0,0) em som de força média; paredes abafam a
+  audição (antes ouvia estalo através de parede sólida em força total);
+  sons fracos abafados não disparam investigação.
+- Pilha de telas com fila de operações: `pop(); pop(); push()` (retry,
+  sair para o menu) funciona; voltar de uma tela chama `resume()`, não
+  `show()` — pausar não reseta mais a partida; "salvar checkpoint" da pausa
+  salva de verdade; game over aparece uma única vez e o retry recarrega o
+  checkpoint.
+- Fonte da interface: removida a dependência do atlas inexistente; fonte
+  embutida do LibGDX com acentos, interface inteira em pt-BR.
+- Save schema 4: inventário e pickups coletados persistem; escrita atômica
+  de verdade (rename, sem apagar o save anterior antes); valores hostis são
+  clampados ao carregar (nunca acorda morto nem dentro da parede); saves
+  schema 3 (2.5.0) continuam carregando.
+- Jar `desktop:dist` inclui `assets/` e o carregamento usa manifesto
+  explícito (listar diretório não funciona dentro do jar): o jogo empacotado
+  roda de qualquer pasta. `--smoke`/`--version` headless no launcher.
+- `World.drainSoundEvents` não recicla eventos ainda em uso (emits novos
+  mutavam eventos já drenados); vazio (EMPTY) bloqueia movimento e som;
+  som não vaza na diagonal entre cantos de parede; props sólidos colidem.
+- Player: corpo menor (cabe em portas de 1 tile), dano negativo não cura,
+  passos sem bateria fazem barulho mas não pintam eco, vetor de entrada não
+  é mutado; pulso não apaga reveal além do raio máximo em frames lentos;
+  inventário rejeita quantidades negativas e itens são utilizáveis (1/2).
+- Distrator (G) arremessa de verdade e emite o som onde cai; pulso
+  amplificado (R) exige o gerador; volume persiste entre menus (0–100%);
+  menu principal com ajustes de volume funcionais e toast que expira.
+
+### Adicionado
+- `LICENSE` MIT (o README linkava um arquivo inexistente), `Makefile`
+  (`make verify`), 23 testes novos (59 no total), README em pt-BR com
+  GIF/prints renderizados da simulação real.
+
+### Limites
+- Só o capítulo 1; verificação headless (sem janela/áudio reais nesta
+  rodada); fonte pixel segue sem atlas (interface usa a fonte embutida).
+
 ## 2.5.0 — CI and AI test corrections
 
 ### Fixed

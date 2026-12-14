@@ -1,33 +1,39 @@
-# ECHO 2.5.0 — CI corrections
+# ECHO 3.0.0 — o capítulo jogável
 
-## Root causes fixed
+## O que estava quebrado na 2.5.0 (reproduzido antes de corrigir)
 
-The 2.2.0 workflow stopped in its combined Gradle step. A direct Java compile
-and execution of the bundled JUnit suite exposed the remaining failures:
+- **Capítulo impossível**: salas isoladas sem portas (80/551 tiles
+  alcançáveis, preso na enfermaria), nenhum fusível no mundo, porta de
+  saída fora da parede e nunca aberta pelo gerador.
+- **Crash na primeira tela**: `font.fnt` referencia `font.png`, que nunca
+  existiu no repo; menu, HUD, pausa, game over e capítulo completo
+  construíam a fonte a partir dele.
+- **IA telepática**: Stalker lia `player.pos` no ataque/recuo (seguia
+  teleporte silencioso); Listener corria para (0,0) em som médio; audição
+  atravessava paredes em força total.
+- **Pilha de telas**: um único slot pendente fazia `pop();pop();push()`
+  descartar operações e dispor a tela nova; voltar da pausa chamava
+  `show()` e reconstruía a partida; "salvar checkpoint" não salvava;
+  game over era empilhado a cada frame.
+- **Save**: inventário/pickups não persistiam, escrita apagava o save
+  anterior antes de mover o novo, valores não eram validados.
+- **Jar empacotado sem assets** e loader por listagem de diretório
+  (não funciona dentro de jar). `LICENSE` linkado e inexistente.
 
-- `Prop` used `Assets` without importing it.
-- Screens called `AudioManager.play(name, volumeScale)`, but that overload did
-  not exist.
-- `SaveSystemTest` used assertions without importing them, and `AiTest`
-  compared two incompatible generic `Class` types.
-- AI tests bypassed `EnemyManager`, so emitted world sounds never reached the
-  enemies; two sound stimuli were also outside their intended thresholds.
-- The negative-coordinate collision check treated `-4` pixels as tile zero
-  because Java truncates negative floats toward zero.
-- The Listener test expected one exact calm state despite its normal idle and
-  patrol cycle.
+## Verificação (headless, nesta rodada)
 
-These code and test issues are corrected. Gradle is updated from 8.10.2 to
-9.9.3, and CI reports compile, test, and packaging results in separate steps.
+- Compilação completa core+desktop (javac, Java 21, deps do Maven Central).
+- JUnit: **59 testes, 0 falhas** (36 anteriores + 23 novos: conectividade
+  do capítulo, regressões dos bugs acima, save em disco/migração, telas).
+- Smoke do launcher: `reachable=586 fuse=true generator=true exitHall=true`.
+- GIF/prints do README renderizados da simulação real (mapa, ecolocalização,
+  IA e sprites do jogo) e inspecionados visualmente.
+- Validadores de assets/README verdes.
 
-## Verification
+## Limites honestos
 
-- All core and desktop Java sources plus tests compiled with `-source 17`
-  and `-target 17`.
-- JUnit: **36 tests passed, 0 failed**.
-- Asset and README validators passed; ZIP integrity checked.
-- The Gradle distribution checksum is pinned and verified by the wrapper
-  bootstrap before extraction.
-
-The full Gradle task graph and desktop fat-JAR packaging were not run here;
-GitHub Actions will report these as separate steps on the next push.
+- Sem sessão em janela real nem áudio ouvido nesta rodada (executor sem
+  DISPLAY): renderização LibGDX e som seguem o mesmo caminho de código,
+  mas não foram exercitados ao vivo.
+- Só o capítulo 1; capítulos 2–6 e demais espécies são plano.
+- Fonte pixel segue sem atlas; a interface usa a fonte embutida do LibGDX.

@@ -57,6 +57,8 @@ EXPECTED = [
     "assets/audio/ambient_drone.wav",
     "assets/audio/danger_heartbeat.wav",
     "assets/audio/danger_alarm.wav",
+    "LICENSE",
+    "Makefile",
 ]
 
 def main():
