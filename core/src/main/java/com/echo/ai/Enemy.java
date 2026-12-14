@@ -1,20 +1,27 @@
 package com.echo.ai;
 
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Array;
 import com.echo.entities.Player;
 import com.echo.graphics.EchoVision;
 import com.echo.world.World;
 
+import java.util.Random;
+
 /**
  * Base class for all creatures. State machine driven by real sound events
- * drained from the World — creatures never read the player position directly
- * unless they have legitimately acquired it (seen a pulse / attacked).
+ * drained from the World — creatures never read the player position directly;
+ * they only know positions a sound event legitimately revealed to them.
  */
 public abstract class Enemy {
     public enum State {
         IDLE, PATROL, LISTENING, SUSPICIOUS, INVESTIGATING,
         TRACKING, HUNTING, SEARCHING, ATTACKING, RETREATING, STUNNED
     }
+
+    /** Walls muffle sound: a blocked event arrives at this fraction. */
+    public static final float WALL_MUFFLE = 0.25f;
+    public static final float BODY_RADIUS = 6f;
 
     public final Vector2 pos = new Vector2();
     public final Vector2 vel = new Vector2();
@@ -27,20 +34,30 @@ public abstract class Enemy {
     public float attackCooldown;
 
     protected final World world;
+    protected final Random random;
     protected float stateTimer;
     protected final Vector2 targetPos = new Vector2();
     protected boolean hasTarget;
 
-    // True when the enemy has legitimately located the player (tracked position).
+    // True when the enemy has legitimately located the player (heard a loud,
+    // close sound). lastKnownPlayer is that heard position — never live data.
     protected boolean playerLocated;
     protected final Vector2 lastKnownPlayer = new Vector2();
 
     protected Enemy(World world, float x, float y) {
+        this(world, x, y, new Random());
+    }
+
+    protected Enemy(World world, float x, float y, Random random) {
         this.world = world;
+        this.random = random != null ? random : new Random();
         pos.set(x, y);
+        lastKnownPlayer.set(x, y);
+        targetPos.set(x, y);
     }
 
     public void update(float dt, Player player, EchoVision vision) {
+        if (!Float.isFinite(dt) || dt <= 0f) return;
         stateTimer += dt;
         attackCooldown = Math.max(0f, attackCooldown - dt);
         hearWorldSounds();
@@ -50,15 +67,21 @@ public abstract class Enemy {
 
     protected abstract void think(float dt, Player player, EchoVision vision);
 
-    /** Consume this frame's sound events. */
+    /**
+     * Consume this frame's sound events. Distance attenuates, and a wall
+     * between the source and the creature muffles the event hard — in 2.5.0
+     * creatures heard snaps through solid walls at full strength.
+     */
     private void hearWorldSounds() {
         for (World.SoundEvent e : pendingEvents) {
             float dist = pos.dst(e.pos);
             float range = hearingRange * e.loudness;
-            if (dist <= range) {
-                float strength = e.loudness * (1f - dist / range);
-                onHeard(e, strength);
+            if (range <= 0f || dist > range) continue;
+            float strength = e.loudness * (1f - dist / range);
+            if (world.soundBlockedPx(e.pos.x, e.pos.y, pos.x, pos.y)) {
+                strength *= WALL_MUFFLE;
             }
+            if (strength > 0.01f) onHeard(e, strength);
         }
     }
 
@@ -80,9 +103,9 @@ public abstract class Enemy {
 
     private void moveWithCollision(float dt) {
         float nx = pos.x + vel.x * dt;
-        if (!world.blocksMovement(nx, pos.y)) pos.x = nx; else vel.x = 0;
+        if (!world.bodyBlocked(nx, pos.y, BODY_RADIUS)) pos.x = nx; else vel.x = 0;
         float ny = pos.y + vel.y * dt;
-        if (!world.blocksMovement(pos.x, ny)) pos.y = ny; else vel.y = 0;
+        if (!world.bodyBlocked(pos.x, ny, BODY_RADIUS)) pos.y = ny; else vel.y = 0;
     }
 
     /** Standard alertness decay. */
@@ -94,17 +117,19 @@ public abstract class Enemy {
     }
 
     // --- sound events plumbing (set by EnemyManager each frame) ---
-    private com.badlogic.gdx.utils.Array<World.SoundEvent> pendingEvents =
-        new com.badlogic.gdx.utils.Array<>();
+    private final Array<World.SoundEvent> pendingEvents = new Array<>();
 
-    public void receiveEvents(com.badlogic.gdx.utils.Array<World.SoundEvent> events) {
+    public void receiveEvents(Array<World.SoundEvent> events) {
         pendingEvents.clear();
-        pendingEvents.addAll(events);
+        if (events != null) pendingEvents.addAll(events);
     }
 
-    /** Deal contact damage if in range; returns true when damage dealt. */
+    /**
+     * Contact damage: only when the player is physically in range. Knowing
+     * where a sound came from is not enough — the body must really be there.
+     */
     protected boolean tryAttack(Player player, float dt) {
-        if (attackCooldown > 0f) return false;
+        if (attackCooldown > 0f || player == null) return false;
         if (pos.dst(player.pos) <= attackRange) {
             player.damage(attackDamage);
             attackCooldown = 1.2f;

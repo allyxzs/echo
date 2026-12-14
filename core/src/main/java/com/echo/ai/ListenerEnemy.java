@@ -4,6 +4,8 @@ import com.echo.entities.Player;
 import com.echo.graphics.EchoVision;
 import com.echo.world.World;
 
+import java.util.Random;
+
 /**
  * THE LISTENER — blind, hypersensitive hearing. Investigates any sound,
  * freezes while "listening", rushes the last pulse origin. Loses interest
@@ -15,6 +17,15 @@ public class ListenerEnemy extends Enemy {
 
     public ListenerEnemy(World world, float x, float y) {
         super(world, x, y);
+        init();
+    }
+
+    public ListenerEnemy(World world, float x, float y, Random random) {
+        super(world, x, y, random);
+        init();
+    }
+
+    private void init() {
         hearingRange = 320f;
         health = 40f;
         attackDamage = 15f;
@@ -24,18 +35,24 @@ public class ListenerEnemy extends Enemy {
     @Override
     protected void onHeard(World.SoundEvent e, float strength) {
         alertness = Math.min(1f, alertness + strength);
+        // Faint sounds (a snap muffled by a wall) raise alertness a touch
+        // but do not send it investigating a position it barely heard.
+        if (strength < 0.08f) return;
         targetPos.set(e.pos);
         hasTarget = true;
 
         // Strong, close sound = likely the player. Lock approximate location.
-        if (strength > 0.5f) {
+        // The hunt threshold and the locate threshold must agree: in 2.5.0 a
+        // mid-strength sound sent it HUNTING toward lastKnownPlayer, which
+        // had never been set — it rushed the (0,0) corner of the map.
+        if (strength > 0.4f) {
             playerLocated = true;
             lastKnownPlayer.set(e.pos);
         }
 
         switch (state) {
             case LISTENING, IDLE, PATROL, SEARCHING -> gotoState(State.INVESTIGATING);
-            case INVESTIGATING, TRACKING -> { if (strength > 0.4f) gotoState(State.HUNTING); }
+            case INVESTIGATING, TRACKING -> { if (playerLocated) gotoState(State.HUNTING); }
             default -> { }
         }
     }
@@ -55,13 +72,15 @@ public class ListenerEnemy extends Enemy {
             case PATROL -> {
                 // slow aimless drift
                 if (stateTimer < 0.05f) {
-                    targetPos.set(pos.x + (float) Math.random() * 64 - 32,
-                                  pos.y + (float) Math.random() * 64 - 32);
+                    targetPos.set(pos.x + random.nextFloat() * 64 - 32,
+                                  pos.y + random.nextFloat() * 64 - 32);
                     hasTarget = true;
                 }
                 if (hasTarget) {
                     moveToward(targetPos.x, targetPos.y, 12f, dt);
                     if (pos.dst(targetPos) < 6f) { vel.setZero(); hasTarget = false; }
+                } else {
+                    vel.setZero();
                 }
                 if (stateTimer > 8f) gotoState(State.LISTENING);
             }
@@ -76,9 +95,10 @@ public class ListenerEnemy extends Enemy {
                 } else gotoState(State.SEARCHING);
             }
             case HUNTING -> {
-                // Rush to last known player position; contact damage if truly there
+                // Rush to the last heard position; contact damage only if the
+                // player is truly still there.
                 moveToward(lastKnownPlayer.x, lastKnownPlayer.y, HUNT_SPEED, dt);
-                if (playerLocated && pos.dst(player.pos) < attackRange) tryAttack(player, dt);
+                if (playerLocated) tryAttack(player, dt);
                 if (pos.dst(lastKnownPlayer) < 10f || stateTimer > 5f) {
                     playerLocated = false;
                     gotoState(State.SEARCHING);
@@ -88,7 +108,7 @@ public class ListenerEnemy extends Enemy {
                 vel.setZero();
                 if (stateTimer > 3.5f) {
                     alertness *= 0.4f;
-                    gotoState(alertness > 0.15f ? State.INVESTIGATING : State.LISTENING);
+                    gotoState(alertness > 0.15f && hasTarget ? State.INVESTIGATING : State.LISTENING);
                 }
             }
             default -> vel.setZero();

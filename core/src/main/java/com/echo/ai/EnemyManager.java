@@ -12,7 +12,7 @@ public class EnemyManager {
 
     public EnemyManager(World world) { this.world = world; }
 
-    public void add(Enemy e) { enemies.add(e); }
+    public void add(Enemy e) { if (e != null) enemies.add(e); }
     public Array<Enemy> all() { return enemies; }
 
     public void update(float dt, Player player, EchoVision vision) {
@@ -21,6 +21,8 @@ public class EnemyManager {
             e.receiveEvents(events);
             e.update(dt, player, vision);
         }
+        // Only now may the pool reuse these instances.
+        world.recycleSoundEvents(events);
     }
 
     public void reset() { enemies.clear(); }

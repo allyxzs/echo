@@ -11,7 +11,7 @@ import com.echo.world.World;
 /**
  * Echolocation system — pure simulation, no GL resources, safe for unit tests.
  * Pulses expand radially at PULSE_SPEED px/s, attenuate with distance, are
- * blocked by walls (raycast per tile edge), and write per-tile reveal/memory
+ * blocked by walls (raycast per tile), and write per-tile reveal/memory
  * into the World. Rendering reads that state; nothing GL lives here.
  */
 public class EchoVision {
@@ -50,11 +50,18 @@ public class EchoVision {
     private final World world;
 
     public EchoVision(World world) {
+        if (world == null) throw new IllegalArgumentException("world is required");
         this.world = world;
     }
 
     /** Emits a pulse and publishes a matching AI sound event. */
     public Pulse emit(PulseKind kind, float x, float y) {
+        return emit(kind, x, y, kind == null ? 0f : kind.intensity);
+    }
+
+    /** Emits with a custom loudness (crouch/run footsteps, wet floors, ...). */
+    public Pulse emit(PulseKind kind, float x, float y, float loudness) {
+        if (kind == null || !Float.isFinite(x) || !Float.isFinite(y)) return null;
         Pulse p = pulsePool.obtain();
         p.origin.set(x, y);
         p.kind = kind;
@@ -64,33 +71,36 @@ public class EchoVision {
         p.age = 0;
         p.alive = true;
         active.add(p);
-        world.emitSound(x, y, kind.intensity, kind);
+        world.emitSound(x, y, Math.max(0f, loudness), kind);
         return p;
     }
 
     public void update(float dt) {
+        if (!Float.isFinite(dt) || dt <= 0f) return;
         for (int i = active.size - 1; i >= 0; i--) {
             Pulse p = active.get(i);
             p.age += dt;
-            float newRadius = p.radius + PULSE_SPEED * dt;
+            float newRadius = Math.min(p.maxRadius, p.radius + PULSE_SPEED * dt);
 
-            // Reveal tiles newly covered by the expanding ring front.
+            // Reveal tiles newly covered by the expanding ring front. The
+            // band is capped at maxRadius: beyond it attenuation would go
+            // negative and a pulse would *erase* reveal at slow frame rates.
             revealBand(p, p.radius, newRadius);
             p.radius = newRadius;
 
-            if (p.radius >= p.maxRadius || p.intensity <= 0.02f) {
+            if (p.radius >= p.maxRadius) {
+                p.alive = false;
                 active.removeIndex(i);
                 pulsePool.free(p);
             }
         }
     }
 
-    /** Writes reveal into tiles in the [from,to) radius band, with occlusion. */
+    /** Writes reveal into tiles in the [from,to] radius band, with occlusion. */
     private void revealBand(Pulse p, float from, float to) {
-        int tx = (int) (p.origin.x / World.TILE);
-        int ty = (int) (p.origin.y / World.TILE);
+        int tx = (int) Math.floor(p.origin.x / World.TILE);
+        int ty = (int) Math.floor(p.origin.y / World.TILE);
         int r = MathUtils.ceil(to / World.TILE) + 1;
-        int rInner = (int) (from / World.TILE);
 
         for (int y = ty - r; y <= ty + r; y++) {
             for (int x = tx - r; x <= tx + r; x++) {
@@ -100,11 +110,11 @@ public class EchoVision {
                 if (d < from || d > to) continue;
 
                 Tile tile = world.get(x, y);
-                if (tile == null) continue;
+                if (tile == null || tile.type == TileType.EMPTY) continue;
                 if (world.soundBlocked(tx, ty, x, y)) continue;
 
-                float att = 1f - d / p.maxRadius;
-                float strength = p.intensity * att;
+                float att = Math.max(0f, 1f - d / p.maxRadius);
+                float strength = p.intensity * att * tile.material.echoFactor;
                 tile.reveal = Math.min(1f, tile.reveal + strength);
                 if (tile.type != TileType.WALL) {
                     tile.memory = Math.min(1f, tile.memory + strength * 0.5f);
